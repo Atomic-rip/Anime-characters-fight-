@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Anime Battle Arena — Optimized</title>
+  <style>
+    :root{ --bg:#0f0f10; --card:#111; --muted:#444; --accent:#0f0; --glass:rgba(255,255,255,0.06);}    
+    html,
+
+body {
+  margin: 0;
+  font-family: 'Poppins', sans-serif;
+  background: radial-gradient(circle at top, #0a0a0f, #000000);
+  color: #e0e0e0;
+}
+@keyframes bgGlow {
+  from { box-shadow: inset 0 0 20px rgba(0,255,255,0.2); }
+  to   { box-shadow: inset 0 0 60px rgba(0,255,255,0.6); }
+}
+
+
+    header{padding:12px;text-align:center}
+    h1{margin:0 0 6px;font-size:22px}
+    .controls{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;align-items:center;margin-bottom:10px}
+    .controls button,.controls select{padding:6px 10px;border-radius:6px;border:1px solid #666;cursor:pointer;background:#222;color:#fff;font-size:12px}
+    .arena{display:flex;flex-direction:column;gap:12px;padding:0 10px}
+
+    .fighter-card{width:120px;min-height:130px;background:linear-gradient(180deg,#141414, #0f0f0f);border:2px solid rgba(255,255,255,.3);border-radius:10px;padding:6px;box-shadow:0 4px 8px rgba(0,0,0,.6);display:flex;flex-direction:column;justify-content:space-between;align-items:stretch;margin:6px;font-size:12px;transition:transform 0.3s ease}
+    .name-box{background:var(--card);border:1px solid #aaa;border-radius:6px;padding:4px;text-align:center;font-weight:700;font-size:12px}
+    .hp-rows{display:flex;flex-direction:column;gap:4px;margin-top:4px}
+    .hpbar{background:var(--muted);height:8px;border-radius:999px;overflow:hidden}
+    .hpfill{height:100%;width:100%;background:lime;transition:width .25s ease,background .25s ease}
+    .hp-text{font-size:11px;font-weight:600}
+    .stats-text{font-size:11px;margin-top:2px;text-align:center;color:#ccc}
+    .attack-btn{flex:1;padding:4px;border-radius:4px;border:1px solid #666;background:#222;color:#fff;font-size:11px;cursor:pointer}
+    .attack-btn:hover{transform:translateY(-1px)}
+
+    #roster{background:var(--glass);padding:8px;border-radius:8px;max-height:400px;overflow:auto;display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+    .team{background:transparent;padding:8px;border-radius:8px;display:flex;flex-wrap:wrap;gap:8px;min-height:140px;justify-content:center;border:1px solid rgba(255,255,255,0.2)}
+
+    #log{max-height:160px;overflow:auto;background:#080808;border-radius:6px;padding:8px;margin-top:10px;border:1px solid rgba(255,255,255,.1);font-size:12px}
+
+    .popup {position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.6);display:flex;justify-content:center;align-items:center;}
+    .popup.hidden {display:none;}
+    .popup-content {background:#222;padding:14px;border-radius:10px;box-shadow:0 0 14px rgba(0,0,0,0.5);max-width:260px;text-align:center;font-size:13px}
+    .popup-content h3{margin:0 0 6px;font-size:14px}
+    .popup-content p{margin:4px 0;color:#ccc;font-size:12px}
+    .popup-content button{padding:5px 10px;margin:4px;border:none;border-radius:6px;cursor:pointer;background:#333;color:#fff;font-size:12px}
+    .popup-content button:hover{background:#555}
+
+    /* === Effects === */
+
+.log {
+  padding: 4px;
+  border-bottom: 1px solid rgba(0,255,255,0.2);
+  color: #0ff;
+  font-family: 'Poppins', sans-serif;
+}
+.hp-fill {
+  background: linear-gradient(90deg, cyan, #00aaff);
+  box-shadow: 0 0 10px rgba(0,255,255,0.6);
+}
+.win-glow {
+  animation: winPulse 1s infinite;
+}
+@keyframes winPulse {
+  0%,100% { box-shadow: 0 0 20px cyan; transform: scale(1); }
+  50% { box-shadow: 0 0 40px cyan; transform: scale(1.05); }
+}
+.victory-overlay {
+  position: fixed; top:0; left:0; width:100%; height:100%;
+  display:flex; align-items:center; justify-content:center;
+  background: rgba(0,0,0,0.8);
+  font-size: 4em; font-weight: bold; color: cyan;
+  text-shadow: 0 0 20px #0ff, 0 0 40px #0ff, 0 0 60px #0ff;
+  animation: victoryAnim 1s ease-out;
+  z-index: 2000;
+}
+@keyframes victoryAnim {
+  from { transform: scale(0.5); opacity:0; }
+  to { transform: scale(1); opacity:1; }
+}
+
+
+body {
+  margin: 0;
+  font-family: 'Poppins', sans-serif;
+  background: radial-gradient(circle at top, #0a0a0f, #000000);
+  color: #e0e0e0;
+}
+
+button {
+  background: #111;
+  border: 1px solid #0ff;
+  color: #0ff;
+  font-weight: bold;
+  padding: 10px 20px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+button:hover {
+  background: #0ff;
+  color: #000;
+  box-shadow: 0 0 15px #0ff, 0 0 30px #0ff;
+}
+
+.card {
+  background: rgba(20,20,20,0.8);
+  border: 1px solid rgba(0,255,255,0.3);
+  border-radius: 12px;
+  box-shadow: 0 0 10px rgba(0,255,255,0.2);
+  transition: transform 0.3s ease;
+}
+.card:hover {
+  transform: translateY(-5px);
+}
+
+
+
+button {
+  position: relative;
+  overflow: hidden;
+}
+.ripple {
+  position: absolute;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.6);
+  transform: scale(0);
+  animation: rippleAnim 0.5s linear;
+  pointer-events: none;
+}
+@keyframes rippleAnim {
+  to {
+    transform: scale(4);
+    opacity: 0;
+  }
+}
+
+}
+
+    @keyframes hitFlash {
+      0% { box-shadow: 0 0 14px red; }
+      100% { box-shadow: none; }
+    }
+    @keyframes healFlash {
+      0% { box-shadow: 0 0 14px lime; }
+      100% { box-shadow: none; }
+    }
+    @keyframes winPulse {
+      0%, 100% { transform: scale(1); box-shadow: 0 0 12px gold; }
+      50% { transform: scale(1.05); box-shadow: 0 0 20px gold; }
+    }
+    .flash-hit { animation: hitFlash 0.5s; }
+    .flash-heal { animation: healFlash 0.5s; }
+    .win-glow { animation: winPulse 1s infinite; }
+    /* Advanced Effects */
+    @keyframes slashEffect {
+      0% { opacity: 1; transform: scale(1) rotate(-20deg); }
+      100% { opacity: 0; transform: scale(2) rotate(-20deg); }
+    }
+    .slash-line {
+      position:absolute; top:50%; left:50%;
+      width:80px; height:4px;
+      background:white; transform:translate(-50%,-50%) rotate(-20deg);
+      opacity:0; pointer-events:none;
+      border-radius:2px;
+      animation:slashEffect 0.4s forwards;
+    }
+    @keyframes energyAura {
+      0% { box-shadow:0 0 0px cyan; }
+      50% { box-shadow:0 0 20px cyan; }
+      100% { box-shadow:0 0 0px cyan; }
+    }
+    .energy-aura { animation: energyAura 0.8s ease-in-out; }
+    @keyframes sparkle {
+      0%,100% { background:yellow; }
+      50% { background:white; }
+    }
+    .sparkle { animation: sparkle 0.6s ease-in-out 2; }
+
+  </style>
+</head>
+<body>
+<header>
+  <h1>Anime Battle Arena</h1>
+  <div class="controls">
+    <label for="mode">Mode</label>
+    <select id="mode">
+    <option value="1">1v1</option>
+    <option value="2">2v2</option>
+    <option value="3">3v3</option>
+    <option value="4">4v4</option>
+    <option value="5">5v5</option>
+    <option value="6">6v6</option>
+    <option value="7">7v7</option>
+    <option value="8">8v8</option>
+    <option value="9">9v9</option>
+    <option value="10">10v10</option>
+  </select>
+    <button id="randomize">Randomize</button>
+    <button id="start">Start</button>
+    <button id="reset">Reset</button>
+    <button id="toggle-sound">🔊 Sound On</button>
+    <label>Volume <input id="volume-control" type="range" min="0" max="1" step="0.05" value="1"></label>
+  </div>
+</header>
+<div class="arena">
+  <div style="display:flex;gap:8px;align-items:flex-start">
+    <div style="flex:1">
+      <strong>Team A</strong>
+      <div id="teamA" class="team"></div>
+    </div>
+    <div style="flex:1">
+      <strong>Team B</strong>
+      <div id="teamB" class="team"></div>
+    </div>
+  </div>
+
+  <aside>
+    <h3>Characters</h3>
+    <input type="text" id="searchBox" placeholder="Search character..." style="width:100%;padding:6px;margin-bottom:8px;border-radius:6px;border:1px solid #666;background:#111;color:#fff;">
+  <div id="roster"></div>
+  </aside>
+
+  <div id="log"></div>
+</div>
+
+<div id="popup" class="popup hidden">
+  <div class="popup-content">
+    <h3 id="popup-name"></h3>
+    <p id="popup-stats"></p>
+    <button onclick="confirmAdd()">Confirm</button>
+    <button onclick="closePopup()">Cancel</button>
+  </div>
+</div>
+
+<script>
+// === Character Data ===
+const CHARACTERS = ["Naruto Uzumaki","Sasuke Uchiha","Sakura Haruno","Kakashi Hatake","Itachi Uchiha","Jiraiya",
+  "Gaara","Rock Lee","Neji Hyuga","Hinata Hyuga","Goku","Vegeta","Gohan","Trunks","Piccolo","Frieza",
+  "Cell","Majin Buu","Beerus","Whis","Monkey D. Luffy","Roronoa Zoro","Nami","Usopp","Sanji","Tony Tony Chopper",
+  "Nico Robin","Franky","Brook","Jinbe","Tanjiro Kamado","Nezuko Kamado","Zenitsu Agatsuma","Inosuke Hashibira",
+  "Kyojuro Rengoku","Giyu Tomioka","Muzan Kibutsuji","Yuji Itadori","Megumi Fushiguro","Nobara Kugisaki",
+  "Satoru Gojo","Ryomen Sukuna","Mahito","Toji Fushiguro"];
+
+let roster = CHARACTERS.map((name, idx)=>{
+  const hpBase = 80 + (idx % 5)*8 + (Math.floor(idx/20)%3)*10;
+  const atk = 10 + (idx % 7) + Math.floor(Math.random()*8);
+  const speed = 5 + (idx % 10);
+  return { id: 'c'+idx, name, maxHp: hpBase, hp: hpBase, atk, speed };
+});
+
+// === Elements ===
+const rosterEl=document.getElementById('roster');
+const teamAEl=document.getElementById('teamA');
+const teamBEl=document.getElementById('teamB');
+const logEl=document.getElementById('log');
+const modeSel=document.getElementById('mode');
+const randomizeBtn=document.getElementById('randomize');
+const startBtn=document.getElementById('start');
+const resetBtn=document.getElementById('reset');
+
+let teamA=[],teamB=[],running=false,intervalId=null;
+let pendingAdd=null;
+
+// === Roster Rendering ===
+function seedRoster(){
+  rosterEl.innerHTML='';
+  roster.forEach((r,idx)=>{
+    const d=document.createElement('div');
+    d.className='fighter-card';
+    d.innerHTML=`
+      <div class="name-box">${r.name}</div>
+      <div class="hp-rows"><div class="hp-text">HP: ${r.maxHp}</div></div>
+      <div style="display:flex;gap:4px;margin-top:4px">
+        <button class="attack-btn" onclick="showPopup('A', roster[${idx}])">+A</button>
+        <button class="attack-btn" onclick="showPopup('B', roster[${idx}])">+B</button>
+      </div>`;
+    rosterEl.appendChild(d);
+  });
+}
+
+// === Popup ===
+function showPopup(team,fighter){
+  pendingAdd={team,fighter};
+  document.getElementById('popup-name').innerText=fighter.name;
+  document.getElementById('popup-stats').innerText=`HP: ${fighter.maxHp}, ATK: ${fighter.atk}, SPD: ${fighter.speed}`;
+  document.getElementById('popup').classList.remove('hidden');
+}
+function confirmAdd(){
+  if(pendingAdd){
+    if(pendingAdd.team==='A' && !teamA.some(f=>f.id===pendingAdd.fighter.id)) teamA.push({...pendingAdd.fighter});
+    if(pendingAdd.team==='B' && !teamB.some(f=>f.id===pendingAdd.fighter.id)) teamB.push({...pendingAdd.fighter});
+    renderTeams();
+  }
+  closePopup();
+}
+function closePopup(){ document.getElementById('popup').classList.add('hidden'); pendingAdd=null; }
+
+// === Teams Rendering ===
+function renderTeams(){
+  teamAEl.innerHTML=''; teamBEl.innerHTML='';
+  renderSide(teamAEl,teamA,'A');
+  renderSide(teamBEl,teamB,'B');
+}
+
+function renderSide(container,teamArr,team){ 
+  teamArr.forEach((f,i)=>{ 
+    const el=document.createElement('div'); 
+    el.className='fighter-card'; 
+    el.id=`${team.toLowerCase()}${i}-card`; 
+    el.innerHTML=`<div class="name-box">${f.name}</div>
+      <div class="hp-rows"><div class="hp-text">HP: <span id="${team.toLowerCase()}${i}-hp">${f.hp}</span> / ${f.maxHp}</div>
+      <div class="hpbar"><div id="${team.toLowerCase()}${i}-fill" class="hpfill" style="width:${(f.hp/f.maxHp)*100}%"></div></div></div>
+      <div class="stats-text">ATK: ${f.atk} | SPD: ${f.speed}</div>`; 
+    container.appendChild(el);
+  }); 
+}
+
+// === Logs ===
+function addLog(txt,type='normal'){ 
+  const d=document.createElement('div'); 
+  if(type==='attack') d.style.color='salmon'; 
+  else if(type==='heal') d.style.color='lightgreen'; 
+  else if(type==='win') d.style.color='gold'; 
+  else if(type==='info') d.style.color='skyblue'; 
+  d.innerText=txt; 
+  logEl.prepend(d); 
+}
+
+// === UI Update ===
+function updateUI(){ 
+  teamA.forEach((f,i)=>{ 
+    const hpEl=document.getElementById(`a${i}-hp`); 
+    const fill=document.getElementById(`a${i}-fill`); 
+    if(hpEl) hpEl.innerText=f.hp; 
+    if(fill){let pct=(f.hp/f.maxHp*100);fill.style.width=Math.max(0,pct)+'%';fill.style.background=pct>60?'lime':pct>30?'yellow':'red';} 
+  }); 
+  teamB.forEach((f,i)=>{ 
+    const hpEl=document.getElementById(`b${i}-hp`); 
+    const fill=document.getElementById(`b${i}-fill`); 
+    if(hpEl) hpEl.innerText=f.hp; 
+    if(fill){let pct=(f.hp/f.maxHp*100);fill.style.width=Math.max(0,pct)+'%';fill.style.background=pct>60?'lime':pct>30?'yellow':'red';} 
+  }); 
+}
+
+// === Effects Helper ===
+function flashEffect(team, idx, type){
+  const card = document.getElementById(`${team.toLowerCase()}${idx}-card`);
+  if(!card) return;
+  card.classList.add(type);
+  setTimeout(()=>card.classList.remove(type), 600);
+}
+
+
+
+// === Extra Effects ===
+function showSlashEffect(targetCard){
+  const slash = document.createElement("div");
+  slash.className = "slash-line";
+  targetCard.appendChild(slash);
+  setTimeout(()=>slash.remove(),400);
+}
+function energyAuraEffect(attackerCard){
+  attackerCard.classList.add("energy-aura");
+  setTimeout(()=>attackerCard.classList.remove("energy-aura"),800);
+}
+function sparkleEffect(fillBar){
+  fillBar.classList.add("sparkle");
+  setTimeout(()=>fillBar.classList.remove("sparkle"),1200);
+}
+
+
+// === Sound Control ===
+let soundEnabled = true;
+
+function toggleSound(){
+  soundEnabled = !soundEnabled;
+  document.getElementById("toggle-sound").innerText = soundEnabled ? "🔊 Sound On" : "🔇 Sound Off";
+  const bgm = document.getElementById("bgm");
+  if(!soundEnabled){
+    bgm.pause();
+  } else {
+    if(running){ bgm.play(); }
+  }
+}
+
+function playSound(id){
+  if(!soundEnabled) return;
+  const el = document.getElementById(id);
+  if(el){ el.currentTime = 0; el.play(); }
+}
+
+document.addEventListener("DOMContentLoaded", ()=>{
+  const btn = document.getElementById("toggle-sound");
+  if(btn) btn.addEventListener("click", toggleSound);
+
+  const vol = document.getElementById("volume-control");
+  if(vol){
+    vol.addEventListener("input", ()=>{
+      const level = parseFloat(vol.value);
+      document.querySelectorAll("audio").forEach(a=>a.volume = level);
+    });
+  }
+});
+
+
+// === Character-specific Attack Sounds ===
+function getAttackSound(name){
+  const punchers = ["Naruto Uzumaki","Sasuke Uchiha","Rock Lee","Goku","Monkey D. Luffy","Sanji","Yuji Itadori"];
+  const swords = ["Roronoa Zoro","Trunks","Inosuke Hashibira"];
+  const energy = ["Vegeta","Gohan","Piccolo","Frieza","Cell","Satoru Gojo","Ryomen Sukuna"];
+  if(punchers.includes(name)) return "hit-sfx";
+  if(swords.includes(name)) return "crit-sfx";
+  if(energy.includes(name)) return "energy-sfx";
+  return "hit-sfx";
+}
+
+
+
+// === Button Click Ripple Effect (Fixed) ===
+document.addEventListener("DOMContentLoaded", ()=>{
+  document.querySelectorAll("button").forEach(btn=>{
+    btn.addEventListener("click", function(e){
+      const circle = document.createElement("span");
+      circle.classList.add("ripple");
+      const rect = btn.getBoundingClientRect();
+      const size = Math.max(rect.width, rect.height);
+      circle.style.width = circle.style.height = size + "px";
+      circle.style.left = (e.clientX - rect.left - size/2) + "px";
+      circle.style.top = (e.clientY - rect.top - size/2) + "px";
+      btn.appendChild(circle);
+      setTimeout(()=>circle.remove(), 500);
+    });
+  });
+});
+
+
+function showVictory(winner){
+  const overlay=document.createElement("div");
+  overlay.className="victory-overlay";
+  overlay.textContent=`Team ${winner} Victory!`;
+  document.body.appendChild(overlay);
+}
+
+
+// === Character Search Filter ===
+document.addEventListener("DOMContentLoaded", ()=>{
+  const searchBox = document.getElementById("searchBox");
+  if(searchBox){
+    searchBox.addEventListener("input", function() {
+      const query = this.value.toLowerCase();
+      rosterEl.innerHTML = '';
+      roster
+        .filter(r => r.name.toLowerCase().includes(query))
+        .forEach((r,idx)=>{
+          const d=document.createElement('div');
+          d.className='fighter-card';
+          d.innerHTML=`
+            <div class="name-box">${r.name}</div>
+            <div class="hp-rows"><div class="hp-text">HP: ${r.maxHp}</div></div>
+            <div style="display:flex;gap:4px;margin-top:4px">
+              <button class="attack-btn" onclick="showPopup('A', roster[${idx}])">+A</button>
+              <button class="attack-btn" onclick="showPopup('B', roster[${idx}])">+B</button>
+            </div>`;
+          rosterEl.appendChild(d);
+        });
+    });
+  }
+});
+
+// === Battle Logic ===
+function runRound(){ 
+  const participants=[]; 
+  teamA.forEach((f,i)=>{ if(f.hp>0) participants.push({...f,team:'A',idx:i}); }); 
+  teamB.forEach((f,i)=>{ if(f.hp>0) participants.push({...f,team:'B',idx:i}); }); 
+  if(participants.length===0){ stopBattle(); addLog('No fighters left','info'); return;} 
+  participants.sort((x,y)=>y.speed-x.speed||(Math.random()>0.5?1:-1)); 
+  for(const p of participants){ 
+    if(!running) break; 
+    const enemies=p.team==='A'?teamB:teamA; 
+    const alive=enemies.filter(e=>e.hp>0); 
+    if(alive.length===0){ checkWin(); return; } 
+    const target=alive[Math.floor(Math.random()*alive.length)]; 
+    const dmg=Math.max(1,p.atk+Math.floor(Math.random()*6)); 
+    if(p.team==='A'){ 
+      const tIdx=teamB.indexOf(target); 
+      teamB[tIdx].hp=Math.max(0,teamB[tIdx].hp-dmg); 
+      addLog(`${p.name} hits ${target.name} for ${dmg}`,'attack');
+      playSound(getAttackSound(p.name)); 
+      flashEffect('B',tIdx,'flash-hit');
+      const targetCard=document.getElementById(`b${tIdx}-card`);
+      if(targetCard) showSlashEffect(targetCard);
+      const attCard=document.getElementById(`a${p.idx}-card`);
+      if(p.atk>=20 && attCard) energyAuraEffect(attCard);
+      if(dmg > target.maxHp*0.5){ const fill=document.getElementById(`b${tIdx}-fill`); if(fill) sparkleEffect(fill);
+        playSound('crit-sfx'); }
+    } else {
+      const tIdx=teamA.indexOf(target); 
+      teamA[tIdx].hp=Math.max(0,teamA[tIdx].hp-dmg); 
+      addLog(`${p.name} hits ${target.name} for ${dmg}`,'attack');
+      playSound(getAttackSound(p.name)); 
+      flashEffect('A',tIdx,'flash-hit');
+      const targetCard=document.getElementById(`a${tIdx}-card`);
+      if(targetCard) showSlashEffect(targetCard);
+      const attCard=document.getElementById(`b${p.idx}-card`);
+      if(p.atk>=20 && attCard) energyAuraEffect(attCard);
+      if(dmg > target.maxHp*0.5){ const fill=document.getElementById(`a${tIdx}-fill`); if(fill) sparkleEffect(fill);
+        playSound('crit-sfx'); }
+    } 
+  } 
+  updateUI(); checkWin(); 
+}
+
+function startBattle(){ 
+  if(teamA.length===0||teamB.length===0){ addLog('Add characters to both teams first','info');return;} 
+  if(running) return; running=true; addLog('Battle started!','info');
+   
+  intervalId=setInterval(runRound,1000); 
+}
+
+function checkWin(){ 
+  const aAlive=teamA.some(f=>f.hp>0); 
+  const bAlive=teamB.some(f=>f.hp>0); 
+  if(!aAlive||!bAlive){ 
+    const winner=aAlive? 'A':'B'; 
+    const teamArr = winner==='A'?teamA:teamB;
+    teamArr.forEach((f,i)=>{
+      const card=document.getElementById(`${winner.toLowerCase()}${i}-card`);
+      if(card) card.classList.add('win-glow');
+    });
+    addLog(`Team ${winner} wins! 🏆`,'win');
+    playSound('win-sfx');
+     
+    stopBattle(); 
+  } 
+}
+
+function stopBattle(){ running=false; if(intervalId){clearInterval(intervalId); intervalId=null;} }
+function resetAll(){ stopBattle(); teamA=[]; teamB=[]; logEl.innerHTML=''; renderTeams(); seedRoster(); addLog('🔄 Reset done.','info'); }
+
+// === Buttons ===
+randomizeBtn.onclick=()=>{ playSound('click-sfx');  
+  const pool=[...roster]; teamA=[]; teamB=[]; 
+  const mode=parseInt(modeSel.value); 
+  for(let i=0;i<mode;i++){ 
+    if(pool.length===0) break; 
+    teamA.push({...pool.splice(Math.floor(Math.random()*pool.length),1)[0]}); 
+    if(pool.length===0) break; 
+    teamB.push({...pool.splice(Math.floor(Math.random()*pool.length),1)[0]}); 
+  } 
+  renderTeams(); addLog('Teams randomized!','info'); 
+};
+startBtn.onclick=()=>{ playSound('click-sfx'); startBattle(); }; 
+resetBtn.onclick=()=>{ playSound('click-sfx'); resetAll(); }; 
+seedRoster();
+</script>
+
+
+
+<audio id="hit-sfx" src="https://www.myinstants.com/media/sounds/punch.mp3"></audio>
+<audio id="crit-sfx" src="https://www.myinstants.com/media/sounds/sword-slash.mp3"></audio>
+<audio id="win-sfx" src="https://www.myinstants.com/media/sounds/success-fanfare-trumpets.mp3"></audio>
+<audio id="click-sfx" src="https://www.myinstants.com/media/sounds/click.mp3"></audio>
+
+<audio id="energy-sfx" src="https://www.myinstants.com/media/sounds/kamehameha.mp3"></audio>
+</body>
+</html>
